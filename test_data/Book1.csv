@@ -1,0 +1,4 @@
+username,password,expected
+Admin,admin123,TRUE
+Test1 ,admin1,FALSE
+Test2,admin2,FALSE
