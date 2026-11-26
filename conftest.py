@@ -1,4 +1,5 @@
 
+import os
 from pathlib import Path
 
 import pytest
@@ -20,7 +21,10 @@ def page(request):
 
     p = sync_playwright().start()
 
-    browser = p.chromium.launch(headless=False)
+    # Visible browser locally, headless browser in GitHub Actions
+    is_ci = os.getenv("CI", "false").lower() == "true"
+
+    browser = p.chromium.launch(headless=is_ci)
 
     context = browser.new_context(ignore_https_errors=True)
 
@@ -81,14 +85,10 @@ def pytest_runtest_makereport(item, call):
                     attachment_type=AttachmentType.PNG
                 )
 
-                print(
-                    f"\nScreenshot captured: {file_name}"
-                )
+                print(f"\nScreenshot captured: {file_name}")
 
             except Exception as error:
-                print(
-                    f"\nScreenshot capture failed: {error}"
-                )
+                print(f"\nScreenshot capture failed: {error}")
 
     # Update pytest-html report
     report.extra = extra
