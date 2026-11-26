@@ -8,6 +8,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   playwright-tests:
     runs-on: ubuntu-latest
@@ -21,20 +24,33 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install dependencies
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Allure CLI
+        run: npm install -g allure-commandline
+
+      - name: Install Python dependencies
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
       - name: Install Playwright Chromium
-        run: |
-          python -m playwright install --with-deps chromium
+        run: python -m playwright install --with-deps chromium
 
       - name: Run Pytest tests
         run: |
           pytest -v --html=report.html --self-contained-html
 
-      -- name: Generate Allure HTML report
+      - name: Generate Allure HTML report
         if: always()
         run: |
           if [ -d allure-results ] && [ "$(find allure-results -type f | wc -l)" -gt 0 ]; then
@@ -54,14 +70,3 @@ jobs:
             allure-report/
           if-no-files-found: warn
           retention-days: 14
-
-      - name: Upload test reports
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: playwright-test-reports
-          path: |
-            report.html
-            allure-results/
-            allure-report/
-          if-no-files-found: warn
