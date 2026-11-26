@@ -35,3 +35,11 @@ report.html
 
 # Test screenshots (review before uploading)
 screenshots/
+
+# Allure reports
+allure-results/
+allure-report/
+
+# Python cache
+__pycache__/
+*.pyc

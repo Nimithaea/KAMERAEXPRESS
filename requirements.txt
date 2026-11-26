@@ -1,0 +1,4 @@
+allure-pytest==2.16.2
+playwright
+pytest
+pytest-html
