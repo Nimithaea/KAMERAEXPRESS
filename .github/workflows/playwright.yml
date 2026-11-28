@@ -11,11 +11,7 @@ permissions:
 
 jobs:
   playwright-tests:
-    runs-on: [self-hosted, macOS, ARM64]
-
-    # Run headed Chromium on your Mac
-    env:
-      CI: "false"
+    runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
@@ -46,7 +42,7 @@ jobs:
           pip install -r requirements.txt
 
       - name: Install Playwright Chromium
-        run: python -m playwright install chromium
+        run: python -m playwright install --with-deps chromium
 
       - name: Run Pytest tests
         run: |
