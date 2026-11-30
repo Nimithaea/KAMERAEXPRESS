@@ -17,22 +17,16 @@ from config import BASE_URL
 # --------------------------------------------------
 
 @pytest.fixture(scope="session")
-def page(request):
+def page():
 
     p = sync_playwright().start()
+
     browser = None
     context = None
 
-    # Detect GitHub Actions, Jenkins or other CI environments
-    is_ci = (
-        os.getenv("CI", "false").lower() == "true"
-        or os.getenv("JENKINS_URL") is not None
-        or os.getenv("BUILD_NUMBER") is not None
-    )
-
     try:
-        # Visible browser locally, headless browser in CI
-        browser = p.chromium.launch(headless=is_ci)
+        # Temporarily run browser visibly for Jenkins troubleshooting
+        browser = p.chromium.launch(headless=False)
 
         context = browser.new_context(
             ignore_https_errors=True
@@ -67,7 +61,7 @@ def pytest_runtest_makereport(item, call):
     report = outcome.get_result()
 
     # Preserve existing pytest-html attachments
-    extra = getattr(report, "extras", [])
+    extras = getattr(report, "extras", [])
 
     # Capture screenshot only when actual test execution fails
     if report.when == "call" and report.failed:
@@ -84,13 +78,13 @@ def pytest_runtest_makereport(item, call):
                 # Generate screenshot filename
                 file_name = screenshots_dir / f"{item.name}.png"
 
-                # Capture screenshot and save locally
+                # Capture screenshot
                 screenshot_bytes = page.screenshot(
                     path=str(file_name)
                 )
 
                 # Attach screenshot to pytest-html report
-                extra.append(
+                extras.append(
                     pytest_html.extras.image(str(file_name))
                 )
 
@@ -107,4 +101,4 @@ def pytest_runtest_makereport(item, call):
                 print(f"\nScreenshot capture failed: {error}")
 
     # Update pytest-html report
-    report.extras = extra
+    report.extras = extras
