@@ -20,24 +20,40 @@ from config import BASE_URL
 def page(request):
 
     p = sync_playwright().start()
+    browser = None
+    context = None
 
-    # Visible browser locally, headless browser in GitHub Actions
-    is_ci = os.getenv("CI", "false").lower() == "true"
+    # Detect GitHub Actions, Jenkins or other CI environments
+    is_ci = (
+        os.getenv("CI", "false").lower() == "true"
+        or os.getenv("JENKINS_URL") is not None
+        or os.getenv("BUILD_NUMBER") is not None
+    )
 
-    browser = p.chromium.launch(headless=is_ci)
+    try:
+        # Visible browser locally, headless browser in CI
+        browser = p.chromium.launch(headless=is_ci)
 
-    context = browser.new_context(ignore_https_errors=True)
+        context = browser.new_context(
+            ignore_https_errors=True
+        )
 
-    page = context.new_page()
+        page = context.new_page()
 
-    page.goto(BASE_URL)
-    page.wait_for_load_state("load")
+        page.goto(BASE_URL)
+        page.wait_for_load_state("load")
 
-    yield page
+        yield page
 
-    context.close()
-    browser.close()
-    p.stop()
+    finally:
+        # Ensure resources are cleaned up
+        if context:
+            context.close()
+
+        if browser:
+            browser.close()
+
+        p.stop()
 
 
 # --------------------------------------------------
@@ -51,9 +67,9 @@ def pytest_runtest_makereport(item, call):
     report = outcome.get_result()
 
     # Preserve existing pytest-html attachments
-    extra = getattr(report, "extra", [])
+    extra = getattr(report, "extras", [])
 
-    # Capture screenshot only when the actual test execution fails
+    # Capture screenshot only when actual test execution fails
     if report.when == "call" and report.failed:
 
         page = item.funcargs.get("page")
@@ -91,4 +107,4 @@ def pytest_runtest_makereport(item, call):
                 print(f"\nScreenshot capture failed: {error}")
 
     # Update pytest-html report
-    report.extra = extra
+    report.extras = extra
